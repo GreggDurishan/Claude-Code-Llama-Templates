@@ -1,7 +1,6 @@
 # Claude-Code-Llama-Templates
 
-Custom Jinja chat templates for running **Claude Code** against local LLMs via `llama.cpp` (`llama-server`'s Anthropic `/v1/messages` endpoint).
-
+Custom Jinja chat templates for running **Claude Code** against local LLMs via `llama.cpp`
 ## Available Templates
 
 | Model Family | Template File | Key Features |
