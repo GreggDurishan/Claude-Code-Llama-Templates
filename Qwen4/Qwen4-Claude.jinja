@@ -48,7 +48,8 @@
                 {%- set _clean.lines = _clean.lines + [_line] -%}
             {%- endif -%}
         {%- endfor -%}
-        {{- _clean.lines | join('\n') | trim -}}
+        {%- set _joined = _clean.lines | join('\n') -%}
+        {{- _joined if (_joined | trim) else '' -}}
     {%- else -%}
         {{- _t -}}
     {%- endif -%}
