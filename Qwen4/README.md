@@ -28,9 +28,9 @@ llama-server ^
   --load-mode mmap --lazy-mode on ^
   --threads 6 --threads-batch 12 --parallel 1 --flash-attn on ^
   --temp 1.0 --top-k 20 --top-p 0.95 --min-p 0.0 ^
-  --batch-size 1024 --ubatch-size 1024 ^
+  --batch-size 2048 --ubatch-size 1024 ^
   --cache-type-k q8_0 --cache-type-v q8_0 --cache-ram 2048 --checkpoint-min-step 16384 ^
-  --spec-type draft-mtp --spec-draft-n-max 2 --spec-draft-p-min 0.72 --timeout 900 ^
+  --spec-type draft-mtp --spec-draft-n-max 2 --timeout 900 ^
   --reasoning-format deepseek --reasoning-effort xhigh --no-reasoning-preserve --reasoning-budget 16384 ^
   --reasoning-budget-message "Thinking budget reached. Proceed with the best action or response now." ^
   --jinja --chat-template-file ...\Qwen4-Claude.jinja ^
