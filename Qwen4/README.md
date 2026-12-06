@@ -18,8 +18,7 @@ A custom Jinja chat template ([`Qwen4-Claude.jinja`](Qwen4-Claude.jinja)) for ru
 (See The Main [`README.md`](../README.md) for Claude Config Settings Worth Tuning.)
 
 **Environment:** Ryzen 5 9600X · 32 GB DDR5-6000 · RX 9060 XT 16 GB · Llama.cpp v1.1.1 (Windows x64 Vulkan)  
-**llm-bench.io:** [Results](https://llm-bench.io/benchmarks/cmxa6nq3u06ee01lmjwhpipok)
- T/S 32.4 · PP 186.0 · QUALITY 91.8 · Agent 94.0 · Code 88.3 · RP 93.6 · Research 91.3
+**llm-bench.io:** [Results](https://llm-bench.io/benchmarks/cmxb34z4q071r01lm2mnl4bmr) PP 312 · 42 T/S
 
 ```bat
 llama-server ^
@@ -31,7 +30,7 @@ llama-server ^
   --batch-size 2048 --ubatch-size 1024 ^
   --cache-type-k q8_0 --cache-type-v q8_0 --cache-ram 2048 --checkpoint-min-step 16384 ^
   --spec-type draft-mtp --spec-draft-n-max 2 --timeout 900 ^
-  --reasoning-format deepseek --reasoning-effort xhigh --no-reasoning-preserve --reasoning-budget 16384 ^
+  --reasoning-format deepseek --reasoning-effort xhigh --no-reasoning-preserve --reasoning-budget 12288 ^
   --reasoning-budget-message "Thinking budget reached. Proceed with the best action or response now." ^
   --jinja --chat-template-file ...\Qwen4-Claude.jinja ^
   --metrics --slot-save-path "...\Claude Checkpoints"
