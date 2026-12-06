@@ -24,7 +24,7 @@ A custom Jinja chat template ([`Qwen4-Claude.jinja`](Qwen4-Claude.jinja)) for ru
 llama-server ^
   -m ...\Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf -c 131072 ^
   --alias "Qwen4-35B-A3B-UD-Q4_K_M" --fit off -ngl 99 ^
-  -ot per_layer_token_embd=CPU --n-cpu-moe 26 --moe-cache-mib 1536 ^
+  -ot per_layer_token_embd=CPU --n-cpu-moe 27 --moe-cache-mib 1536 ^
   --load-mode none --lazy-mode on ^
   --threads 6 --threads-batch 12 --parallel 1 --flash-attn on ^
   --temp 1.0 --top-k 20 --top-p 0.95 --min-p 0.0 --batch-size 2048 --ubatch-size 1024 ^
