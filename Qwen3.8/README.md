@@ -30,19 +30,18 @@ A streamlined Jinja chat template ([`Qwen3.8-Claude-NoVision.jinja`](Qwen3.8-Cla
 # Example Config 
 (See The Main [`README.md`](../README.md) for Claude Config Settings Worth Tuning.)
 
-**Environment:** Ryzen 5 9600X · 32 GB DDR5-6000 · RX 9060 XT 16 GB · Llama.cpp v1.1.0 (Windows x64 Vulkan)  
-**llm-bench.io:** [Results](https://llm-bench.io/benchmarks/cmx05enua034w01lmhxc88kdi)
- T/S 31.4 · QUALITY 89.3 · Agent 91.3 · Code 84.8 · RP 93.8 · Research 87.1  
+**Environment:** Ryzen 5 9600X · 32 GB DDR5-6000 · RX 9060 XT 16 GB · Llama.cpp v1.1.1 b13023 (Windows x64 Vulkan)  
+**llm-bench.io:** [Results](https://llm-bench.io/benchmarks/cmxbff96c077s01lmi719akdj) PP 518.6 · T/S 31.9 · TTFT 1.199s
 
 ```bat
 llama-server ^
-  -m ...\Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp.gguf -ngl all -c 114688 ^
-  --fit off --threads 6 --parallel 1 --load-mode none --flash-attn on ^
-  --temp 1 --top-k 20 --top-p 0.95 --min-p 0.0 --batch-size 1024 --ubatch-size 512 ^
-  --cache-type-k q4_0 --cache-type-v q4_1 --cache-ram 14336 --checkpoint-min-step 16384 ^
+  -m ...\Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp.gguf -ngl 99 -c 114688 ^
+  --fit off --threads 6 --threads-batch 12 --parallel 1 --load-mode none --flash-attn on ^
+  --temp 1 --top-k 20 --top-p 0.95 --min-p 0.0 --batch-size 2048 --ubatch-size 512 ^
+  --cache-type-k q5_0 --cache-type-v q4_1 --cache-ram 14336 --checkpoint-min-step 16384 ^
   --spec-type draft-mtp --spec-draft-n-max 9 --spec-draft-p-min 0.72 --timeout 900 ^
   --reasoning-format deepseek --reasoning-effort xhigh --no-reasoning-preserve --reasoning-budget 12288 ^
   --reasoning-budget-message "Thinking budget reached. Proceed with the best action or response now." ^
   --jinja --chat-template-file ...\Qwen3.8-Claude-NoVision.jinja ^
-  --metrics --slot-save-path "...\Claude Checkpoints"
+  --metrics --slot-save-path "...\Claude Checkpoints" 
 ```
