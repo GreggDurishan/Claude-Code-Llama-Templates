@@ -7,7 +7,7 @@ Custom Jinja chat templates for running **Claude Code** against local LLMs via `
 | :--- | :--- | :--- |
 | **Qwen4 (e.g., Qwen4-35B-A3B)** | [`Qwen4/Qwen4-Claude.jinja`](Qwen4/Qwen4-Claude.jinja) ([Guide](Qwen4/README.md)) | Adapted from [`the default Qwen4-35B-A3B template`](Qwen4/Qwen4-35B-A3B-Default.jinja). Preserves native Qwen4 MTP token boundaries (`~90%` acceptance), strips `x-anthropic-*` billing headers, preserves mid-task `<think>` across `<system-reminder>` injections, and hardens `/rewind` tool calls. |
 | **Qwen3.8 / Swift-1.5 (27B)** | [`Qwen3.8/Qwen3.8-Claude-NoVision.jinja`](Qwen3.8/Qwen3.8-Claude-NoVision.jinja) ([Guide](Qwen3.8/README.md)) | Adapted from [`froggeric/Qwen-Fixed-Chat-Templates`](https://huggingface.co). Preserves Qwen3.8/Swift-1.5 MTP `<think>\n` formatting, strips `x-anthropic-*` headers, sorts parallel `tool_call_id` responses, supports inline `<\|think_*\|>` overrides, and safely omits images on text-only runs. |
-| **Utilities (Claude Code Hooks)** | [`Util/`](Util/) ([Guide](Util/README.md)) | Optional (beta) Companion hook scripts (`read_guard.py` and `claude_slot_manager.py`) that enforce sliced reads, block unchanged duplicate whole-file reads, and checkpoint/restore slot `0` KV state across subagents on `--parallel 1` servers. |
+| **Utilities (Claude Code Hooks)** |  [`Util/read_guard.py`](Util/read_guard.py) & [`Util/claude_slot_manager.py`](Util/claude_slot_manager.py) ([Guide](Util/README.md)) | (Beta) Companion hook scripts (`read_guard.py` and `claude_slot_manager.py`) that enforce sliced reads, block unchanged duplicate whole-file reads, and checkpoint/restore slot `0` KV state across subagents on `--parallel 1` servers. |
 
 ## Why Use Custom Templates With Claude Code?
 
