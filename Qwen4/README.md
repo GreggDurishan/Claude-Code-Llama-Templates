@@ -27,7 +27,7 @@ llama-server ^
   -ot per_layer_token_embd=CPU --n-cpu-moe 27 --moe-cache-mib 512 ^
   --load-mode none --lazy-mode on ^
   --threads 6 --threads-batch 12 --parallel 1 --flash-attn on ^
-  --temp 1.0 --top-k 20 --top-p 0.95 --min-p 0.0 --batch-size 2048 --ubatch-size 1024 ^
+  --temp 1.0 --top-k 20 --top-p 0.95 --min-p 0.0 --batch-size 2048 --ubatch-size 512 ^
   --cache-type-k q8_0 --cache-type-v q8_0 --cache-ram 3840 --checkpoint-min-step 16384 ^
   --spec-type draft-mtp --spec-draft-n-max 2 --timeout 900 ^
   --reasoning-format deepseek --reasoning-effort xhigh --no-reasoning-preserve --reasoning-budget 12288 ^
