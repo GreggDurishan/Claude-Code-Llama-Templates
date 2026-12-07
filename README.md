@@ -22,12 +22,15 @@ Custom Jinja chat templates for running **Claude Code** against local LLMs via `
 
 ## Settings to Consider When Running Claude Locally
 
-When running Claude Code against a local `llama-server`, consider configuring these keys in `~/.claude/settings.json` alongside lightweight guardrails in `CLAUDE.md`:
+Consider configuring these keys in `~/.claude/settings.json`, `CLAUDE.md`, and other configs:
 
 * **Endpoint & Model Routing (`env`):** `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL`
 * **Context & Output Sizing (`env` / `modelSettings`):** `CLAUDE_CODE_DISABLE_1M_CONTEXT`, `autoCompactWindow` (or `CLAUDE_CODE_AUTO_COMPACT_WINDOW`), `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, `CLAUDE_CODE_MAX_OUTPUT_TOKENS`
 * **KV-Cache & Traffic Hygiene (`env`):** `CLAUDE_CODE_ATTRIBUTION_HEADER`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`, `DISABLE_NON_ESSENTIAL_MODEL_CALLS`
 * **Single-Slot Concurrency & Timeouts (`env`):** `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`, `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, `API_TIMEOUT_MS`, `CLAUDE_STREAM_IDLE_TIMEOUT_MS`
 * **Prompt & Tool Bloat Reduction (root):** `includeGitInstructions` (replace with a trimmed-down version in `CLAUDE.md`), and `showClearContextOnPlanAccept`
-* **Local Web Browsing (`CLAUDE.md`):** Deny Anthropic's cloud-only `WebSearch`/`WebFetch` tools and instruct Claude in `CLAUDE.md` to use [`playwright-cli`](https://github.com/microsoft/playwright-cli) (with targeted in-page extraction) so web lookups work locally without dumping raw pages into context
-* **Read Guard Hook (`PreToolUse`):** Add a lightweight `PreToolUse` `Read` hook script (`read_guard.py`) to cap whole-file line/byte sizes, block binary images on text-only setups, and enforce sliced reads. Claude Code can generate one for your setup
+* Deny Anthropic's cloud-only `WebSearch`/`WebFetch` tools and instruct Claude in `CLAUDE.md` to use [`playwright-cli`](https://github.com/microsoft/playwright-cli) (with targeted in-page extraction) so web lookups work locally without dumping raw pages into context
+* Add a lightweight `PreToolUse` `Read` hook script (`read_guard.py`) to cap whole-file line/byte sizes, block binary images on text-only setups, and enforce sliced reads. Claude Code can generate one for your setup 
+* Disable graphics/hardware acceleration in open browsers (e.g., Firefox, Chrome, Edge) to save VRAM 
+* **Windows Terminal Software Rendering:** Add `"softwareRendering": true` to the root object of Windows Terminal's `settings.json` to save VRAM 
+* Set `HKCU\SOFTWARE\Microsoft\Avalon.Graphics\DisableHWAcceleration` (`REG_DWORD = 1`) to force minimized WPF system-tray utilities (such as [FanControl](https://getfancontrol.com/) or VPN clients) to help prevent DWM.exe retaining orphaned DirectComposition surfaces in dedicated VRAM and bloating
