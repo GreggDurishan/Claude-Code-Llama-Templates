@@ -6,7 +6,8 @@ Custom Jinja chat templates for running **Claude Code** against local LLMs via `
 | Model Family | Template File | Key Features |
 | :--- | :--- | :--- |
 | **Qwen4 (e.g., Qwen4-35B-A3B)** | [`Qwen4/Qwen4-Claude.jinja`](Qwen4/Qwen4-Claude.jinja) ([Guide](Qwen4/README.md)) | Adapted from [`the default Qwen4-35B-A3B template`](Qwen4/Qwen4-35B-A3B-Default.jinja). Preserves native Qwen4 MTP token boundaries (`~90%` acceptance), strips `x-anthropic-*` billing headers, preserves mid-task `<think>` across `<system-reminder>` injections, and hardens `/rewind` tool calls. |
-| **Qwen3.8 / Swift-1.5 (27B)** | [`Qwen3.8/Qwen3.8-Claude-NoVision.jinja`](Qwen3.8/Qwen3.8-Claude-NoVision.jinja) ([Guide](Qwen3.8/README.md)) | Adapted from [`froggeric/Qwen-Fixed-Chat-Templates`](https://huggingface.co/froggeric/Qwen-Fixed-Chat-Templates/discussions/110/files). Preserves Qwen3.8/Swift-1.5 MTP `<think>\n` formatting, strips `x-anthropic-*` headers, sorts parallel `tool_call_id` responses, supports inline `<\|think_*\|>` overrides, and safely omits images on text-only runs. |
+| **Qwen3.8 / Swift-1.5 (27B)** | [`Qwen3.8/Qwen3.8-Claude-NoVision.jinja`](Qwen3.8/Qwen3.8-Claude-NoVision.jinja) ([Guide](Qwen3.8/README.md)) | Adapted from [`froggeric/Qwen-Fixed-Chat-Templates`](https://huggingface.co). Preserves Qwen3.8/Swift-1.5 MTP `<think>\n` formatting, strips `x-anthropic-*` headers, sorts parallel `tool_call_id` responses, supports inline `<\|think_*\|>` overrides, and safely omits images on text-only runs. |
+| **Utilities (Claude Code Hooks)** | [`Util/`](Util/) ([Guide](Util/README.md)) | Optional (beta) Companion hook scripts (`read_guard.py` and `claude_slot_manager.py`) that enforce sliced reads, block unchanged duplicate whole-file reads, and checkpoint/restore slot `0` KV state across subagents on `--parallel 1` servers. |
 
 ## Why Use Custom Templates With Claude Code?
 
@@ -29,8 +30,8 @@ Consider configuring these keys in `~/.claude/settings.json`, `CLAUDE.md`, and o
 * **KV-Cache & Traffic Hygiene (`env`):** `CLAUDE_CODE_ATTRIBUTION_HEADER`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`, `DISABLE_NON_ESSENTIAL_MODEL_CALLS`
 * **Single-Slot Concurrency & Timeouts (`env`):** `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`, `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, `API_TIMEOUT_MS`, `CLAUDE_STREAM_IDLE_TIMEOUT_MS`
 * **Prompt & Tool Bloat Reduction (root):** `includeGitInstructions` (replace with a trimmed-down version in `CLAUDE.md`), and `showClearContextOnPlanAccept`
-* Deny Anthropic's cloud-only `WebSearch`/`WebFetch` tools and instruct Claude in `CLAUDE.md` to use [`playwright-cli`](https://github.com/microsoft/playwright-cli) (with targeted in-page extraction) so web lookups work locally without dumping raw pages into context
+* Deny Anthropic's cloud-only `WebSearch`/`WebFetch` tools and instruct Claude in `CLAUDE.md` to use [`playwright-cli`](https://github.com) (with targeted in-page extraction) so web lookups work locally without dumping raw pages into context
 * Add a lightweight `PreToolUse` `Read` hook script (`read_guard.py`) to cap whole-file line/byte sizes, block binary images on text-only setups, and enforce sliced reads. Claude Code can generate one for your setup 
 * Disable graphics/hardware acceleration in open browsers (e.g., Firefox, Chrome, Edge) to save VRAM 
 * **Windows Terminal Software Rendering:** Add `"softwareRendering": true` to the root object of Windows Terminal's `settings.json` to save VRAM 
-* Set `HKCU\SOFTWARE\Microsoft\Avalon.Graphics\DisableHWAcceleration` (`REG_DWORD = 1`) to force minimized WPF system-tray utilities (such as [FanControl](https://getfancontrol.com/) or VPN clients) to help prevent DWM.exe retaining orphaned DirectComposition surfaces in dedicated VRAM and bloating
+* Set `HKCU\SOFTWARE\Microsoft\Avalon.Graphics\DisableHWAcceleration` (`REG_DWORD = 1`) to force minimized WPF system-tray utilities (such as [FanControl](https://getfancontrol.com) or VPN clients) to help prevent DWM.exe retaining orphaned DirectComposition surfaces in dedicated VRAM and bloating
