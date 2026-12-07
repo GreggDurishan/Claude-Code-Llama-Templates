@@ -24,15 +24,15 @@ A custom Jinja chat template ([`Qwen4-Claude.jinja`](Qwen4-Claude.jinja)) for ru
 llama-server ^
   -m ...\Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf -c 131072 ^
   --alias "Qwen4-35B-A3B-UD-Q4_K_M" --fit off -ngl 99 ^
-  -ot per_layer_token_embd=CPU --n-cpu-moe 27 --moe-cache-mib 1536 ^
+  -ot per_layer_token_embd=CPU --n-cpu-moe 27 --moe-cache-mib 512 ^
   --load-mode none --lazy-mode on ^
   --threads 6 --threads-batch 12 --parallel 1 --flash-attn on ^
-  --temp 1.0 --top-k 20 --top-p 0.95 --min-p 0.0 --batch-size 2048 --ubatch-size 1024 ^
-  --cache-type-k q8_0 --cache-type-v q8_0 --cache-ram 4096 --checkpoint-min-step 16384 ^
+  --temp 1.0 --top-k 20 --top-p 0.95 --min-p 0.0 --batch-size 2048 --ubatch-size 512 ^
+  --cache-type-k q8_0 --cache-type-v q8_0 --cache-ram 3840 --checkpoint-min-step 16384 ^
   --spec-type draft-mtp --spec-draft-n-max 2 --timeout 900 ^
   --reasoning-format deepseek --reasoning-effort xhigh --no-reasoning-preserve --reasoning-budget 12288 ^
   --reasoning-budget-message "Thinking budget reached. Proceed with the best action or response now." ^
   --jinja --chat-template-file ...\Qwen4-Claude.jinja ^
-  --mmproj ...\mmproj-BF16.gguf --no-mmproj-offload --image-max-tokens 4096 --image-min-tokens 1024 ^
+  --mmproj ...\mmproj-BF16.gguf --no-mmproj-offload --image-max-tokens 2048 --image-min-tokens 1024 ^
   --metrics --slot-save-path "...\Claude Checkpoints" 
 ```
