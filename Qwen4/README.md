@@ -18,7 +18,7 @@ A custom Jinja chat template ([`Qwen4-Claude.jinja`](Qwen4-Claude.jinja)) for ru
 (See The Main [`README.md`](../README.md) for Claude Config Settings Worth Tuning.)
 
 **Environment:** Ryzen 5 9600X · 32 GB DDR5-6000 · RX 9060 XT 16 GB · Llama.cpp v1.1.1 b13091 (Windows x64 Vulkan)  
-**llm-bench.io:** [Results](ttps://llm-bench.io/benchmarks/cmxfvioel018r01movvie8mtx) PP 843 · T/S 62.7 · TTFT 0.697s
+**llm-bench.io:** [Results](https://llm-bench.io/benchmarks/cmxfvioel018r01movvie8mtx) PP 843 · T/S 62.7 · TTFT 0.697s
 
 ```bat
 llama-server ^
