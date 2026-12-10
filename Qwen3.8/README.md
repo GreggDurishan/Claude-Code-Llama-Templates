@@ -30,8 +30,8 @@ A streamlined Jinja chat template ([`Qwen3.8-Claude-NoVision.jinja`](Qwen3.8-Cla
 # Example Config 
 (See The Main [`README.md`](../README.md) for Claude Config Settings Worth Tuning.)
 
-**Environment:** Ryzen 5 9600X · 32 GB DDR5-6000 · RX 9060 XT 16 GB · Llama.cpp v1.1.1 b13091 (Windows x64 Vulkan)  
-**llm-bench.io:** [Results](https://llm-bench.io/benchmarks/cmxgkwqvp01lv01mo2btqm2wr) PP 496.3 · T/S 32.9 · TTFT 1.249s
+**Environment:** Ryzen 5 9600X · 32 GB DDR5-6000 · RX 9060 XT 16 GB · Llama.cpp v1.1.1 b13132 (Windows x64 Vulkan)  
+**llm-bench.io:** [Results](https://llm-bench.io/benchmarks/cmxgwuzgo01sp01mo8i9q3eku) PP 476.2 · T/S 33.1 · TTFT 1.303s
 
 ```bat
 llama-server ^
@@ -43,6 +43,5 @@ llama-server ^
   --reasoning-format deepseek --reasoning-effort xhigh --no-reasoning-preserve --reasoning-budget 14336 ^
   --reasoning-budget-message "Thinking budget reached. Proceed with the best action or response now." ^
   --jinja --chat-template-file ...\Qwen3.8-Claude-NoVision.jinja ^
-  --metrics --slot-save-path "...\Claude Checkpoints"
-
+  --metrics --slot-save-path "...\Claude Checkpoints" 
 ```
