@@ -25,9 +25,9 @@ llama-server ^
   -m ...\Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf -c 131072 ^
   --ple ...\Qwen4-35B-A3B-engram-UD-Q4_K_M.gguf ^
   --alias "Qwen4-35B-A3B-GSQ-RCO-IQ3_S" --fit off -ngl 99 --load-mode none ^
-  -ot per_layer_token_embd=CPU --n-cpu-moe 24 --moe-cache-mib 1536 ^
+  -ot per_layer_token_embd=CPU --n-cpu-moe 26 --moe-cache-mib 1024 ^
   --threads 6 --threads-batch 12 --parallel 1 --flash-attn on ^
-  --temp 1.0 --top-k 20 --top-p 0.95 --min-p 0.0 --batch-size 4096 --ubatch-size 1024 ^
+  --temp 0.8 --top-k 20 --top-p 0.95 --min-p 0.0 --batch-size 4096 --ubatch-size 1024 ^
   --spec-type draft-mtp --spec-draft-n-max 2 --timeout 900 ^
   --reasoning-format deepseek --reasoning-effort xhigh --no-reasoning-preserve ^
   --jinja --chat-template-file ...\Qwen4-Claude.jinja ^
