@@ -28,7 +28,7 @@ llama-server ^
   -ot per_layer_token_embd=CPU --n-cpu-moe 26 --moe-cache-mib 1024 ^
   --threads 6 --threads-batch 12 --parallel 1 --flash-attn on ^
   --temp 0.8 --top-k 20 --top-p 0.95 --min-p 0.0 --batch-size 4096 --ubatch-size 1024 ^
-  --spec-type draft-mtp --spec-draft-n-max 2 --timeout 900 ^
+  --spec-type draft-mtp --spec-draft-n-max 2 --cache-ram 4096 --timeout 900 ^
   --reasoning-format deepseek --reasoning-effort xhigh --no-reasoning-preserve ^
   --jinja --chat-template-file ...\Qwen4-Claude.jinja ^
   --mmproj ...\mmproj-BF16.gguf --no-mmproj-offload --image-max-tokens 2048 --image-min-tokens 1024 ^
