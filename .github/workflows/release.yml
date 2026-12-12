@@ -20,8 +20,8 @@ jobs:
           elif [[ "${GITHUB_REF_NAME}" == qwen3.8-* ]]; then
             FOLDER="Qwen3.8"
           fi
-          zip -j "${GITHUB_REF_NAME}.zip" "${FOLDER}"/*
-          cp "${FOLDER}"/*.jinja .
+          zip -j "${GITHUB_REF_NAME}.zip" "${FOLDER}"/* -x "*Default.jinja"
+          find "${FOLDER}" -maxdepth 1 -name "*.jinja" ! -name "*Default.jinja" -exec cp {} . \;
       - name: Upload Release Assets
         uses: softprops/action-gh-release@v2
         with:
