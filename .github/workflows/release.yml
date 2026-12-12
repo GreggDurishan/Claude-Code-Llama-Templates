@@ -1,0 +1,30 @@
+name: Folder Release
+on:
+  push:
+    tags:
+      - 'qwen4-v*'
+      - 'qwen3.8-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package folder
+        run: |
+          if [[ "${GITHUB_REF_NAME}" == qwen4-* ]]; then
+            FOLDER="Qwen4"
+          elif [[ "${GITHUB_REF_NAME}" == qwen3.8-* ]]; then
+            FOLDER="Qwen3.8"
+          fi
+          zip -j "${GITHUB_REF_NAME}.zip" "${FOLDER}"/*
+          cp "${FOLDER}"/*.jinja .
+      - name: Upload Release Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            *.jinja
+            ${{ github.ref_name }}.zip
