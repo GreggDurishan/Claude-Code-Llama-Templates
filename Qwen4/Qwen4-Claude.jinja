@@ -1,4 +1,4 @@
-{%- set template_version = "Qwen4-Claude-NoVision.jinja-v1.0" %}
+{%- set template_version = "Qwen4-Claude.jinja-v1.01" %}
 {%- macro render_content(content) -%}
     {%- if content is string -%}
         {{- content -}}
@@ -138,12 +138,6 @@
     {{- raise_exception('Unexpected preserve_thinking ' ~ preserve_thinking ~ '. Expected true, false or none.') -}}
 {%- endif -%}
 {%- set preserve_thinking = true if preserve_thinking is none else preserve_thinking -%}
-{{- '<|im_start|>system\n' + 'Reasoning effort is set to ' + effort + '.' -}}
-{%- if tools -%}
-    {{- '\n\n' -}}
-    {{- render_tools(tools) -}}
-{%- endif -%}
-{{- '<|im_end|>\n' -}}
 {#- Sort text-only tool-result runs only when every explicit tool_call_id resolves. -#}
 {%- set order = namespace(messages=[], call_ids=[], pending=[], unresolved=false) -%}
 {%- for message in messages + [none] -%}
@@ -192,17 +186,42 @@
     {%- endif -%}
 {%- endfor -%}
 {%- set messages = order.messages -%}
-{#- with preserve_thinking=false, reasoning survives on and after the last real user turn (ignoring <system-reminder> injections) -#}
-{%- set ns = namespace(last_user=-1) -%}
+{#- Collect all leading system/developer messages into a single initial system block -#}
+{%- set sys_ns = namespace(parts=['Reasoning effort is set to ' + effort + '.'], leading_done=false, body_messages=[]) -%}
+{%- for message in messages -%}
+    {%- set role = 'system' if message.get('role') == 'developer' else message.get('role') -%}
+    {%- if not sys_ns.leading_done and role == 'system' -%}
+        {%- set _sys_body = strip_anthropic(render_content(message.get('content'))) | trim -%}
+        {%- if _sys_body -%}
+            {%- set sys_ns.parts = sys_ns.parts + [_sys_body] -%}
+        {%- endif -%}
+    {%- else -%}
+        {%- set sys_ns.leading_done = true -%}
+        {%- set sys_ns.body_messages = sys_ns.body_messages + [message] -%}
+    {%- endif -%}
+{%- endfor -%}
+{{- '<|im_start|>system\n' + (sys_ns.parts | join('\n\n')) -}}
+{%- if tools -%}
+    {{- '\n\n' -}}
+    {{- render_tools(tools) -}}
+{%- endif -%}
+{{- '<|im_end|>\n' -}}
+{%- set messages = sys_ns.body_messages -%}
+{#- Configurable sliding window of real user turns whose reasoning is retained when preserve_thinking=false -#}
+{%- set reasoning_window = reasoning_window | default(1) | int -%}
+{%- set ns = namespace(user_indices=[], cutoff=-1) -%}
 {%- if not preserve_thinking -%}
     {%- for message in messages -%}
         {%- if message.get('role') == 'user' -%}
-            {%- set _rc = render_content(message.get('content')) | trim -%}
-            {%- if not (_rc.startswith('<system-reminder>') and _rc.endswith('</system-reminder>')) -%}
-                {%- set ns.last_user = loop.index0 -%}
+            {%- set _rc = strip_anthropic(render_content(message.get('content'))) | trim -%}
+            {%- if _rc and not (_rc.startswith('<system-reminder>') and _rc.endswith('</system-reminder>')) -%}
+                {%- set ns.user_indices = ns.user_indices + [loop.index0] -%}
             {%- endif -%}
         {%- endif -%}
     {%- endfor -%}
+    {%- if reasoning_window > 0 and (ns.user_indices | length) >= reasoning_window -%}
+        {%- set ns.cutoff = ns.user_indices[-reasoning_window] -%}
+    {%- endif -%}
 {%- endif -%}
 {%- for message in messages -%}
     {%- set role = 'system' if message.get('role') == 'developer' else message.get('role') -%}
@@ -217,7 +236,7 @@
             {{- '<|im_start|>user\n' + _usr_body + '<|im_end|>\n' -}}
         {%- endif -%}
     {%- elif role == 'assistant' -%}
-        {%- if not preserve_thinking and loop.index0 < ns.last_user -%}
+        {%- if not preserve_thinking and (reasoning_window <= 0 or loop.index0 < ns.cutoff) -%}
             {%- set reasoning = '' -%}
         {%- elif 'reasoning_content' in message -%}
             {%- set reasoning = render_reasoning(message['reasoning_content']) | trim -%}
@@ -234,7 +253,6 @@
             {{- render_tool_calls(message['tool_calls']) -}}
         {%- endif -%}
         {{- '<|im_end|>' -}}
-        {%- endgeneration -%}
         {{- '\n' -}}
     {%- elif role == 'tool' -%}
         {{- '<|im_start|>tool\n' + render_content(message.get('content')) + '\n<|im_end|>\n' -}}
