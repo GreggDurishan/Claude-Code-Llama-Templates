@@ -1,4 +1,4 @@
-{%- set template_version = "Qwen3.8-Claude-NoVision-v1.4" %}
+{%- set template_version = "Qwen3.8-Claude-NoVision-v1.41" %}
 {%- set enable_thinking = enable_thinking if enable_thinking is defined else true %}
 {%- set _preserve_thinking = preserve_thinking if (preserve_thinking is defined and preserve_thinking is not none) else (preserve_reasoning if (preserve_reasoning is defined and preserve_reasoning is not none) else false) %}
 {%- set _has_tools = (tools is defined and tools and tools is iterable and tools is not mapping) %}
@@ -159,21 +159,29 @@
     {{- '<|im_start|>system\n' ~ (reasoning_instructions + '\n\n' if reasoning_instructions else '') ~ _sc ~ '<|im_end|>\n' }}
 {%- endif %}
 
-{# ---- Active-turn boundary for thinking retention ---- #}
-{%- set _last_idx = (_msgs | length) - 1 %}
-{%- set ns = namespace(multi_step_tool=true, last_query_index=_last_idx) %}
-{%- for message in _msgs[::-1] %}
-    {%- set index = ((_msgs | length) - 1) - loop.index0 %}
-    {%- if ns.multi_step_tool and message.role == 'user' %}
-        {%- set _rc = render_content(message.content) | trim %}
-        {%- set _starts_internal = (_rc.startswith('<tool_response>') or _rc.startswith('<system-reminder>')) %}
-        {%- set _ends_internal = (_rc.endswith('</tool_response>') or _rc.endswith('</system-reminder>')) %}
-        {%- if not (_starts_internal and _ends_internal) %}
-            {%- set ns.multi_step_tool = false %}{%- set ns.last_query_index = index %}
-        {%- endif %}
-    {%- endif %}
-{%- endfor %}
-{%- if ns.multi_step_tool %}{%- set ns.last_query_index = _last_idx if _last_idx > 50 else 0 %}{%- endif %}
+{# ---- Configurable sliding window of real user turns for thinking retention ---- #}
+{%- set reasoning_window = reasoning_window | default(1) | int -%}
+{%- set _last_idx = (_msgs | length) - 1 -%}
+{%- set ns = namespace(user_indices=[], cutoff=_last_idx) -%}
+{%- if not _preserve_thinking -%}
+    {%- for message in _msgs -%}
+        {%- if message.role == 'user' -%}
+            {%- set _rc = parse_and_strip(render_content(message.content), false, false) -%}
+            {%- set _starts_internal = (_rc.startswith('<tool_response>') or _rc.startswith('<system-reminder>')) -%}
+            {%- set _ends_internal = (_rc.endswith('</tool_response>') or _rc.endswith('</system-reminder>')) -%}
+            {%- if _rc and not (_starts_internal and _ends_internal) -%}
+                {%- set ns.user_indices = ns.user_indices + [loop.index0] -%}
+            {%- endif -%}
+        {%- endif -%}
+    {%- endfor -%}
+    {%- if reasoning_window > 0 and (ns.user_indices | length) >= reasoning_window -%}
+        {%- set ns.cutoff = ns.user_indices[-reasoning_window] -%}
+    {%- elif (ns.user_indices | length) == 0 -%}
+        {%- set ns.cutoff = _last_idx if _last_idx > 50 else 0 -%}
+    {%- else -%}
+        {%- set ns.cutoff = 0 -%}
+    {%- endif -%}
+{%- endif %}
 
 {# ---- Main message loop ---- #}
 {%- set ns2 = namespace(prev_role='') %}
@@ -204,7 +212,7 @@
         {%- endif %}
         {%- set reasoning_content = reasoning_content | trim %}
         {%- set _empty_think = '<think>\n\n</think>\n\n' if ns_state.thinking else '' %}
-        {{- '<|im_start|>assistant\n' ~ (('<think>\n' + reasoning_content + '\n</think>\n\n') if (reasoning_content and (_preserve_thinking or loop.index0 > ns.last_query_index)) else _empty_think) ~ content }}
+        {{- '<|im_start|>assistant\n' ~ (('<think>\n' + reasoning_content + '\n</think>\n\n') if (reasoning_content and (_preserve_thinking or (reasoning_window > 0 and loop.index0 > ns.cutoff))) else _empty_think) ~ content }}
         {%- if message.tool_calls is defined and message.tool_calls and message.tool_calls is iterable and message.tool_calls is not mapping %}
             {%- for tool_call in message.tool_calls %}
                 {%- set tc = tool_call.function if (tool_call.function is defined and tool_call.function is not none) else tool_call %}
