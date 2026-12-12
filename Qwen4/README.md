@@ -8,29 +8,30 @@ A custom Jinja chat template ([`Qwen4-Claude.jinja`](Qwen4-Claude.jinja)) for ru
 
 ## What Changed vs. Stock Qwen4 Template
 
-1. **Anthropic Header Stripping (`strip_anthropic`):** Removes `x-anthropic-*` lines (such as `x-anthropic-billing-header`) from `system` and `developer` messages while preserving the rest of the message's exact whitespace, saving ~100–250 tokens per turn and preventing per-request hash changes (`cch=...`) from invalidating `--cache-ram` prefix hits.
-2. **`<system-reminder>` Turn-Boundary Protection:** When `--no-reasoning-preserve` is active, ignores injected `<system-reminder>...</system-reminder>` user messages when locating the active turn (`ns.last_user`) so Qwen4 keeps its `<think>` chain intact across mid-task reminders.
-3. **Empty Message Guards:** Skips emitting blank `<|im_start|>system` or `<|im_start|>user` blocks if content becomes empty after header stripping.
-4. **Anthropic Content-Block Fallbacks (`render_content`):** Adds graceful fallbacks for `thinking`, `redacted_thinking`, `tool_use`, `tool_result`, `document`, and unknown `type` blocks instead of raising exceptions.
-5. **Raw-String `tool_calls.arguments` Fallback (`render_tool_calls`):** Renders non-empty string `arguments` directly rather than throwing `Unexpected argument types. Expected dict.` when `/rewind` or partial retries pass unparsed JSON strings.
+1. **Anthropic Header Stripping (`strip_anthropic`):** Removes `x-anthropic-*` lines (such as `x-anthropic-billing-header`) from `system` and `developer` messages while preserving surrounding formatting, saving ~100–250 tokens per turn and preventing per-request hash changes (`cch=...`) from invalidating `--cache-ram` prefix hits.
+2. **Unified Initial System Block:** Merges `Reasoning effort`, all leading `system`/`developer` messages, and `# Tools` into a single initial `<|im_start|>system` turn to match Qwen4's native structure.
+3. **Configurable `reasoning_window` & `<system-reminder>` Protection:** When `--no-reasoning-preserve` is active, retains `<think>` blocks across the last `N` real user turns (`reasoning_window`, default `1`, configurable via `--chat-template-kwargs`) while ignoring injected `<system-reminder>...</system-reminder>` and empty metadata user messages so active reasoning chains stay intact across tool calls.
+4. **Empty Message Guards:** Skips emitting blank `<|im_start|>system` or `<|im_start|>user` blocks if content becomes empty after header stripping.
+5. **Anthropic Content-Block Fallbacks (`render_content`):** Adds graceful fallbacks for `thinking`, `redacted_thinking`, `tool_use`, `tool_result`, `document`, and unknown `type` blocks instead of raising exceptions.
+6. **Raw-String `tool_calls.arguments` Fallback (`render_tool_calls`):** Renders non-empty string `arguments` directly rather than throwing `Unexpected argument types. Expected dict.` when `/rewind` or partial retries pass unparsed JSON strings.
 
 # Example Config 
 (See The Main [`README.md`](../README.md) for Claude Config Settings Worth Tuning.)
 
-**Environment:** Ryzen 5 9600X · 32 GB DDR5-6000 · RX 9060 XT 16 GB · Llama.cpp v1.1.1 b13091 (Windows x64 Vulkan)  
-**llm-bench.io:** [Results](https://llm-bench.io/benchmarks/cmxfvioel018r01movvie8mtx) PP 843 · T/S 62.7 · TTFT 0.697s
+**Environment:** Ryzen 5 9600X · 32 GB DDR5-6000 · RX 9060 XT 16 GB · Llama.cpp v1.1.1 b13171 (Windows x64 Vulkan)  
+**llm-bench.io:** [Results](https://llm-bench.io/benchmarks/cmxktazlh00uj01oxkv9ifjz2) PP 922 · T/S 61.6 · TTFT 0.64s
 
 ```bat
 llama-server ^
-  -m ...\Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf -c 131072 ^
+  -m ...\Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf -c 131072 ^
   --ple ...\Qwen4-35B-A3B-engram-UD-Q4_K_M.gguf ^
-  --alias "Qwen4-35B-A3B-GSQ-RCO-IQ3_S" --fit off -ngl 99 --load-mode none ^
-  -ot per_layer_token_embd=CPU --n-cpu-moe 26 --moe-cache-mib 1024 ^
+  --alias "Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S" --fit off -ngl 99 --load-mode none ^
+  -ot per_layer_token_embd=CPU --n-cpu-moe 24 --moe-cache-mib 1024 ^
   --threads 6 --threads-batch 12 --parallel 1 --flash-attn on ^
-  --temp 0.8 --top-k 20 --top-p 0.95 --min-p 0.0 --batch-size 4096 --ubatch-size 1024 ^
+  --temp 1.0 --top-k 20 --top-p 0.95 --min-p 0.0 --batch-size 4096 --ubatch-size 1024 ^
   --spec-type draft-mtp --spec-draft-n-max 2 --cache-ram 4096 --timeout 900 ^
   --reasoning-format deepseek --reasoning-effort xhigh --no-reasoning-preserve ^
   --jinja --chat-template-file ...\Qwen4-Claude.jinja ^
   --mmproj ...\mmproj-BF16.gguf --no-mmproj-offload --image-max-tokens 2048 --image-min-tokens 1024 ^
-  --metrics --slot-save-path "...\Claude Checkpoints" 
+  --metrics --slot-save-path "...\Claude Checkpoints"
 ```
