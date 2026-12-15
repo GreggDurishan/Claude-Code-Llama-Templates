@@ -14,6 +14,8 @@ A custom Jinja chat template ([`Qwen4-Claude.jinja`](Qwen4-Claude.jinja)) for ru
 4. **Empty Message Guards:** Skips emitting blank `<|im_start|>system` or `<|im_start|>user` blocks if content becomes empty after header stripping.
 5. **Anthropic Content-Block Fallbacks (`render_content`):** Adds graceful fallbacks for `thinking`, `redacted_thinking`, `tool_use`, `tool_result`, `document`, and unknown `type` blocks instead of raising exceptions.
 6. **Raw-String `tool_calls.arguments` Fallback (`render_tool_calls`):** Renders non-empty string `arguments` directly rather than throwing `Unexpected argument types. Expected dict.` when `/rewind` or partial retries pass unparsed JSON strings.
+7. Allow client-side enable_thinking flags to override server-level reasoning_effort settings instead of raising template exceptions
+8. Automatically lowers reasoning effort to low on compaction prompts so the model does not exhaust Claude Code's 8,000-token max_tokens limit inside unclosed <think> blocks.
 
 # Example Config 
 (See The Main [`README.md`](../README.md) for Claude Config Settings Worth Tuning.)
