@@ -1,15 +1,22 @@
-{%- set template_version = "Qwen3.8-Claude-NoVision-v1.41" %}
-{%- set enable_thinking = enable_thinking if enable_thinking is defined else true %}
+{%- set template_version = "Qwen3.8-Claude-NoVision-v1.42" %}
+{%- set _et_defined = (enable_thinking is defined and enable_thinking is not none) %}
+{%- set enable_thinking = enable_thinking if _et_defined else true %}
 {%- set _preserve_thinking = preserve_thinking if (preserve_thinking is defined and preserve_thinking is not none) else (preserve_reasoning if (preserve_reasoning is defined and preserve_reasoning is not none) else false) %}
 {%- set _has_tools = (tools is defined and tools and tools is iterable and tools is not mapping) %}
 
 {%- set _effort_raw = (reasoning_effort | string | lower) if (reasoning_effort is defined and reasoning_effort is not none) else 'medium' %}
-{%- if enable_thinking is false and reasoning_effort is defined and reasoning_effort is not none and _effort_raw not in ('none', 'off') %}
-    {{- raise_exception('Conflicting thinking settings: enable_thinking=false with reasoning_effort=' ~ _effort_raw ~ '.') }}
+{%- if _et_defined and enable_thinking is false %}
+    {%- set _init_think = false %}
+    {%- set _init_effort = 'medium' %}
+{%- elif _et_defined and enable_thinking is true and _effort_raw in ('none', 'off') %}
+    {%- set _init_think = true %}
+    {%- set _init_effort = 'medium' %}
+{%- else %}
+    {%- set _init_think = false if _effort_raw in ('none', 'off') else enable_thinking %}
+    {%- set _init_effort = 'low' if _effort_raw in ('minimal', 'low') else ('xhigh' if _effort_raw in ('high', 'xhigh', 'max', 'ultracode', 'extreme') else 'medium') %}
 {%- endif %}
-{%- set _init_think = false if _effort_raw in ('none', 'off') else enable_thinking %}
-{%- set _init_effort = 'low' if _effort_raw in ('minimal', 'low') else ('xhigh' if _effort_raw in ('high', 'xhigh', 'max', 'ultracode', 'extreme') else 'medium') %}
 {%- set ns_state = namespace(thinking=_init_think, effort=_init_effort, overridden=false) %}
+
 
 {%- set _think_tokens = ['<|think_off|>', '<|think_on|>', '<|think_xhigh|>', '<|think_high|>', '<|think_ultracode|>', '<|think_extreme|>', '<|think_max|>', '<|think_medium|>', '<|think_low|>', '<|think_minimal|>'] %}
 
