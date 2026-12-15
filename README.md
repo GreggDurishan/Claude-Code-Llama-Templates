@@ -15,6 +15,7 @@ Custom Jinja chat templates for running **Claude Code** against local LLMs via `
 2. **Mid-Task Reasoning Retention (`<system-reminder>` Guard):** When running with `--no-reasoning-preserve`, stock templates treat injected `<system-reminder>` user messages as new human turns and wipe the model's active `<think>` chain mid-loop. These templates ignore `<system-reminder>` boundaries so reasoning stays intact until the next real user message.
 3. **`/rewind` & Tool-Call Resilience:** Gracefully handles raw-string `tool_calls.arguments`, parallel out-of-order tool results, and extra Anthropic content blocks (`thinking`, `redacted_thinking`, `document`, `tool_use`, `tool_result`) without throwing Jinja exceptions.
 4. **MTP Speculative Decoding Compatibility:** Keeps exact whitespace and special-token framing per architecture so built-in MTP draft heads maintain high acceptance rates.
+5. Automatically lowers reasoning effort to low on compaction prompts so the model does not exhaust Claude Code's 8,000-token max_tokens limit inside unclosed blocks.
 
 ## Quick Start
 
