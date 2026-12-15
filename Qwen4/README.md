@@ -20,20 +20,21 @@ A custom Jinja chat template ([`Qwen4-Claude.jinja`](Qwen4-Claude.jinja)) for ru
 # Example Config 
 (See The Main [`README.md`](../README.md) for Claude Config Settings Worth Tuning.)
 
-**Environment:** Ryzen 5 9600X · 32 GB DDR5-6000 · RX 9060 XT 16 GB · Llama.cpp v1.1.1 b13171 (Windows x64 Vulkan)  
-**llm-bench.io:** [Results](https://llm-bench.io/benchmarks/cmxktazlh00uj01oxkv9ifjz2) PP 922 · T/S 61.6 · TTFT 0.64s
+**Environment:** Ryzen 5 9600X · 32 GB DDR5-6000 · RX 9060 XT 16 GB · Llama.cpp v1.1.1 b13304 (Windows x64 Vulkan)  
+**llm-bench.io:** [Results](https://llm-bench.io/benchmarks/cmxo7osgt030t01oxkawaeugd) PP 933.2 · T/S 66.4 · TTFT 0.629s
 
 ```bat
 llama-server ^
-  -m ...\Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf -c 131072 ^
-  --ple ...\Qwen4-35B-A3B-engram-UD-Q4_K_M.gguf ^
-  --alias "Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S" --fit off -ngl 99 --load-mode none ^
-  -ot per_layer_token_embd=CPU --n-cpu-moe 24 --moe-cache-mib 1024 ^
+  -m ...\Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf -c 131072 ^
+  --ple ...\Qwen4-35B-A3B-engram-Q8_0.gguf ^
+  --alias "Qwen4-35B-A3B-GSQ-RCO-IQ3_S" --fit off -ngl 99 --load-mode none ^
+  -ot per_layer_token_embd=CPU --n-cpu-moe 19 --moe-cache-mib 1024 -ctk q8_0 -ctv q8_0 ^
   --threads 6 --threads-batch 12 --parallel 1 --flash-attn on ^
   --temp 1.0 --top-k 20 --top-p 0.95 --min-p 0.0 --batch-size 4096 --ubatch-size 1024 ^
   --spec-type draft-mtp --spec-draft-n-max 2 --cache-ram 4096 --timeout 900 ^
-  --reasoning-format deepseek --reasoning-effort xhigh --no-reasoning-preserve ^
-  --jinja --chat-template-file ...\Qwen4-Claude.jinja ^
+  --reasoning-format deepseek --reasoning-effort xhigh --no-reasoning-preserve --reasoning-budget 18432 ^
+  --reasoning-budget-message "Thinking budget reached. Proceed with the best action or response now." ^
+  --jinja --chat-template-file D:\Models\huggingface\1\Qwen4-Claude.jinja ^
   --mmproj ...\mmproj-BF16.gguf --no-mmproj-offload --image-max-tokens 2048 --image-min-tokens 1024 ^
-  --metrics --slot-save-path "...\Claude Checkpoints"
+  --metrics --slot-save-path "...\Claude Checkpoints" 
 ```
