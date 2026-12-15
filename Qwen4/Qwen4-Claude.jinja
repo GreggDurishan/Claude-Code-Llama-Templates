@@ -1,4 +1,4 @@
-{%- set template_version = "Qwen4-Claude.jinja-v1.02" %}
+{%- set template_version = "Qwen4-Claude.jinja-v1.03" %}
 {%- macro render_content(content) -%}
     {%- if content is string -%}
         {{- content -}}
@@ -126,6 +126,12 @@
     {%- set effort = reasoning_effort if (reasoning_effort is not none and reasoning_effort != 'off') else 'high' -%}
 {%- else -%}
     {%- set effort = 'off' -%}
+{%- endif -%}
+{%- if messages and effort not in ('low', 'off') and messages[-1].get('role') == 'user' -%}
+    {%- set _last_usr = render_content(messages[-1].get('content')) | lower -%}
+    {%- if 'your task is to create a detailed summary of the conversation so far' in _last_usr and 'primary request and intent' in _last_usr -%}
+        {%- set effort = 'low' -%}
+    {%- endif -%}
 {%- endif -%}
 {%- set preserve_thinking = preserve_thinking | default(true) -%}
 {%- if preserve_thinking is not none and preserve_thinking is not boolean -%}

@@ -1,4 +1,4 @@
-{%- set template_version = "Qwen3.8-Claude-NoVision-v1.42" %}
+{%- set template_version = "Qwen3.8-Claude-NoVision-v1.43" %}
 {%- set _et_defined = (enable_thinking is defined and enable_thinking is not none) %}
 {%- set enable_thinking = enable_thinking if _et_defined else true %}
 {%- set _preserve_thinking = preserve_thinking if (preserve_thinking is defined and preserve_thinking is not none) else (preserve_reasoning if (preserve_reasoning is defined and preserve_reasoning is not none) else false) %}
@@ -106,6 +106,14 @@
     {%- set _part = parse_and_strip(render_content(message.content), true, true) %}
     {%- if _part %}{%- set sys_state.content = (sys_state.content ~ '\n\n' ~ _part) if sys_state.content else _part %}{%- endif %}
 {%- endfor %}
+
+{%- if messages and ns_state.thinking and ns_state.effort != 'low' and messages[-1].role == 'user' %}
+    {%- set _last_usr = render_content(messages[-1].content) | lower %}
+    {%- if 'your task is to create a detailed summary of the conversation so far' in _last_usr and 'primary request and intent' in _last_usr %}
+        {%- set ns_state.effort = 'low' %}
+        {%- set ns_state.overridden = true %}
+    {%- endif %}
+{%- endif %}
 
 {%- set reasoning_instructions = '' %}
 {%- if ns_state.thinking %}
