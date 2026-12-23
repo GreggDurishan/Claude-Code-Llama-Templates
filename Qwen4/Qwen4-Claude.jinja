@@ -1,4 +1,40 @@
-{%- set template_version = "Qwen4-Claude.jinja-v1.03" %}
+{%- set template_version = "Qwen4-Claude.jinja-v1.04" -%}
+{%- set _think_tokens = ['<|think_off|>', '<|think_on|>', '<|think_xhigh|>', '<|think_high|>', '<|think_ultracode|>', '<|think_extreme|>', '<|think_max|>', '<|think_medium|>', '<|think_low|>', '<|think_minimal|>'] -%}
+
+{%- set enable_thinking = enable_thinking | default(none) -%}
+{%- if enable_thinking is not none and enable_thinking is not boolean -%}
+    {{- raise_exception('Unexpected enable_thinking ' ~ enable_thinking ~ '. Expected true, false or none.') -}}
+{%- endif -%}
+
+{%- set _effort_raw = (reasoning_effort | string | lower) if (reasoning_effort is defined and reasoning_effort is not none) else none -%}
+{%- if _effort_raw is not none and _effort_raw not in ('xhigh', 'high', 'medium', 'low', 'minimal', 'off', 'none', 'max', 'ultracode', 'extreme') -%}
+    {{- raise_exception('Unexpected reasoning effort ' ~ reasoning_effort ~ '. Supported efforts are xhigh, high, medium, low and off.') -}}
+{%- endif -%}
+{%- if _effort_raw in ('minimal', 'low') -%}
+    {%- set _norm_effort = 'low' -%}
+{%- elif _effort_raw in ('max', 'ultracode', 'extreme') -%}
+    {%- set _norm_effort = 'xhigh' -%}
+{%- elif _effort_raw in ('none', 'off') -%}
+    {%- set _norm_effort = 'off' -%}
+{%- else -%}
+    {%- set _norm_effort = _effort_raw -%}
+{%- endif -%}
+
+{%- if enable_thinking is none -%}
+    {%- set _init_effort = _norm_effort if _norm_effort is not none else 'high' -%}
+{%- elif enable_thinking -%}
+    {%- set _init_effort = _norm_effort if (_norm_effort is not none and _norm_effort != 'off') else 'high' -%}
+{%- else -%}
+    {%- set _init_effort = 'off' -%}
+{%- endif -%}
+{%- set ns_state = namespace(effort=_init_effort, overridden=false) -%}
+
+{%- set _preserve_raw = preserve_thinking if (preserve_thinking is defined and preserve_thinking is not none) else (preserve_reasoning if (preserve_reasoning is defined and preserve_reasoning is not none) else false) -%}
+{%- if _preserve_raw is not boolean -%}
+    {{- raise_exception('Unexpected preserve_thinking ' ~ _preserve_raw ~ '. Expected true, false or none.') -}}
+{%- endif -%}
+{%- set preserve_thinking = _preserve_raw -%}
+
 {%- macro render_content(content) -%}
     {%- if content is string -%}
         {{- content -}}
@@ -17,9 +53,11 @@
                 {%- elif t in ('audio', 'audio_url') -%}
                     {{- '<|audio_start|><|audio_pad|><|audio_end|>' -}}
                 {%- elif t == 'thinking' -%}
-                    {{- '<think>' ~ (item.get('thinking') or item.get('text') or '') ~ '</think>' -}}
+                    {{- '' -}}
                 {%- elif t == 'redacted_thinking' -%}
                     {{- '[Redacted thinking]' -}}
+                {%- elif t == 'tool_reference' -%}
+                    {{- '[Tool reference: ' ~ (item.get('tool_name') or item.get('name') or 'unknown') ~ ']' -}}
                 {%- elif t in ('tool_use', 'server_tool_use', 'mcp_tool_use') -%}
                     {{- '[Tool call: ' ~ (item.get('name') or item.get('tool_name') or 'unknown') ~ (' ' ~ (item.get('input') | tojson) if item.get('input') is defined else '') ~ ']' -}}
                 {%- elif t in ('tool_result', 'web_search_tool_result', 'code_execution_tool_result') -%}
@@ -39,21 +77,39 @@
         {{- content | tojson -}}
     {%- endif -%}
 {%- endmacro -%}
-{%- macro strip_anthropic(text) -%}
+
+{%- macro parse_and_strip(text, update_state=false, strip_headers=false, trim_text=true) -%}
     {%- set _t = text if text is string else (text | string) -%}
-    {%- if 'x-anthropic-' in (_t | lower) -%}
+    {%- if update_state and '<|think_' in _t -%}
+        {%- if '<|think_off|>' in _t -%}
+            {%- set ns_state.effort = 'off' -%}{%- set ns_state.overridden = true -%}
+        {%- elif '<|think_on|>' in _t and ns_state.effort == 'off' -%}
+            {%- set ns_state.effort = 'high' -%}{%- set ns_state.overridden = true -%}
+        {%- elif '<|think_xhigh|>' in _t or '<|think_ultracode|>' in _t or '<|think_extreme|>' in _t or '<|think_max|>' in _t -%}
+            {%- set ns_state.effort = 'xhigh' -%}{%- set ns_state.overridden = true -%}
+        {%- elif '<|think_high|>' in _t -%}
+            {%- set ns_state.effort = 'high' -%}{%- set ns_state.overridden = true -%}
+        {%- elif '<|think_medium|>' in _t -%}
+            {%- set ns_state.effort = 'medium' -%}{%- set ns_state.overridden = true -%}
+        {%- elif '<|think_low|>' in _t or '<|think_minimal|>' in _t -%}
+            {%- set ns_state.effort = 'low' -%}{%- set ns_state.overridden = true -%}
+        {%- endif -%}
+    {%- endif -%}
+    {%- if '<|think_' in _t -%}
+        {%- for tok in _think_tokens -%}{%- set _t = _t.replace(tok, '') -%}{%- endfor -%}
+    {%- endif -%}
+    {%- if strip_headers and 'x-anthropic-' in (_t | lower) -%}
         {%- set _clean = namespace(lines=[]) -%}
         {%- for _line in _t.split('\n') -%}
             {%- if not _line.strip().lower().startswith('x-anthropic-') -%}
                 {%- set _clean.lines = _clean.lines + [_line] -%}
             {%- endif -%}
         {%- endfor -%}
-        {%- set _joined = _clean.lines | join('\n') -%}
-        {{- _joined if (_joined | trim) else '' -}}
-    {%- else -%}
-        {{- _t -}}
+        {%- set _t = _clean.lines | join('\n') -%}
     {%- endif -%}
+    {{- (_t | trim) if trim_text else _t -}}
 {%- endmacro -%}
+
 {%- macro render_reasoning(reasoning) -%}
     {%- if reasoning is string -%}
         {{- reasoning -}}
@@ -61,8 +117,8 @@
         {%- for item in reasoning -%}
             {%- if item is string -%}
                 {{- item -}}
-            {%- elif item.get('type') in (none, 'text') -%}
-                {{- item.get('text', '') | default('', true) -}}
+            {%- elif item is mapping and item.get('type') in (none, 'text', 'thinking') -%}
+                {{- item.get('text') or item.get('thinking') or '' -}}
             {%- else -%}
                 {{- item | tojson -}}
             {%- endif -%}
@@ -71,6 +127,7 @@
         {{- reasoning | tojson -}}
     {%- endif -%}
 {%- endmacro -%}
+
 {%- macro render_tools(tools) -%}
     {{- '# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>\n' -}}
     {%- for tool in tools -%}
@@ -85,9 +142,10 @@
         {%- endif -%}
         {{- '\n' -}}
     {%- endfor -%}
-    {{- '</tools>\n\nIf you choose to call a function, use exactly this format:\n' -}}
+    {{- '</tools>\n\nIf you choose to call a function, close any </think> block first and use exactly this format:\n' -}}
     {{- '<tool_call>\n<function={function-name}>\n<parameter={parameter-name}>\n{parameter-value}\n</parameter>\n</function>\n</tool_call>' -}}
 {%- endmacro -%}
+
 {%- macro render_tool_calls(tool_calls) -%}
     {%- for tool_call in tool_calls -%}
         {%- if tool_call.function is mapping -%}
@@ -112,33 +170,6 @@
         {{- '</function>\n</tool_call>' -}}
     {%- endfor -%}
 {%- endmacro -%}
-{%- set enable_thinking = enable_thinking | default(none) -%}
-{%- if enable_thinking is not none and enable_thinking is not boolean -%}
-    {{- raise_exception('Unexpected enable_thinking ' ~ enable_thinking ~ '. Expected true, false or none.') -}}
-{%- endif -%}
-{%- set reasoning_effort = reasoning_effort | default(none) -%}
-{%- if reasoning_effort is not none and reasoning_effort not in ('xhigh', 'high', 'low', 'off') -%}
-    {{- raise_exception('Unexpected reasoning effort ' ~ reasoning_effort ~ '. Supported efforts are xhigh, high, low and off.') -}}
-{%- endif -%}
-{%- if enable_thinking is none -%}
-    {%- set effort = reasoning_effort if reasoning_effort is not none else 'high' -%}
-{%- elif enable_thinking -%}
-    {%- set effort = reasoning_effort if (reasoning_effort is not none and reasoning_effort != 'off') else 'high' -%}
-{%- else -%}
-    {%- set effort = 'off' -%}
-{%- endif -%}
-{%- if messages and effort not in ('low', 'off') and messages[-1].get('role') == 'user' -%}
-    {%- set _last_usr = render_content(messages[-1].get('content')) | lower -%}
-    {%- if 'your task is to create a detailed summary of the conversation so far' in _last_usr and 'primary request and intent' in _last_usr -%}
-        {%- set effort = 'low' -%}
-    {%- endif -%}
-{%- endif -%}
-{%- set preserve_thinking = preserve_thinking | default(true) -%}
-{%- if preserve_thinking is not none and preserve_thinking is not boolean -%}
-    {{- raise_exception('Unexpected preserve_thinking ' ~ preserve_thinking ~ '. Expected true, false or none.') -}}
-{%- endif -%}
-{%- set preserve_thinking = true if preserve_thinking is none else preserve_thinking -%}
-{#- Sort text-only tool-result runs only when every explicit tool_call_id resolves. -#}
 {%- set order = namespace(messages=[], call_ids=[], pending=[], unresolved=false) -%}
 {%- for message in messages + [none] -%}
     {%- if message is none or message.get('role') != 'tool' -%}
@@ -186,12 +217,12 @@
     {%- endif -%}
 {%- endfor -%}
 {%- set messages = order.messages -%}
-{#- Collect all leading system/developer messages into a single initial system block -#}
-{%- set sys_ns = namespace(parts=['Reasoning effort is set to ' + effort + '.'], leading_done=false, body_messages=[]) -%}
+
+{%- set sys_ns = namespace(parts=[], leading_done=false, body_messages=[]) -%}
 {%- for message in messages -%}
     {%- set role = 'system' if message.get('role') == 'developer' else message.get('role') -%}
     {%- if not sys_ns.leading_done and role == 'system' -%}
-        {%- set _sys_body = strip_anthropic(render_content(message.get('content'))) | trim -%}
+        {%- set _sys_body = parse_and_strip(render_content(message.get('content')), true, true, true) -%}
         {%- if _sys_body -%}
             {%- set sys_ns.parts = sys_ns.parts + [_sys_body] -%}
         {%- endif -%}
@@ -200,59 +231,122 @@
         {%- set sys_ns.body_messages = sys_ns.body_messages + [message] -%}
     {%- endif -%}
 {%- endfor -%}
-{{- '<|im_start|>system\n' + (sys_ns.parts | join('\n\n')) -}}
+{%- set messages = sys_ns.body_messages -%}
+
+{%- set reasoning_window = reasoning_window | default(1) | int -%}
+{%- set _last_idx = (messages | length) - 1 -%}
+{%- set ns = namespace(user_indices=[], cutoff=_last_idx) -%}
+{%- for message in messages -%}
+    {%- if message.get('role') == 'user' -%}
+        {%- set _uc = message.get('content') -%}
+        {%- set _is_tr_only = namespace(val=false) -%}
+        {%- if _uc is iterable and _uc is not string and _uc is not mapping and (_uc | length) > 0 -%}
+            {%- set _is_tr_only.val = true -%}
+            {%- for part in _uc -%}
+                {%- if not (part is mapping and part.get('type') in ('tool_result', 'web_search_tool_result', 'code_execution_tool_result')) -%}
+                    {%- set _is_tr_only.val = false -%}
+                {%- endif -%}
+            {%- endfor -%}
+        {%- endif -%}
+        {%- if not _is_tr_only.val -%}
+            {%- set _rc = parse_and_strip(render_content(_uc), false, false, true) -%}
+            {%- set _starts_internal = (_rc.startswith('<system-reminder>') or _rc.startswith('<tool_output>')) -%}
+            {%- set _ends_internal = (_rc.endswith('</system-reminder>') or _rc.endswith('</tool_output>')) -%}
+            {%- if _rc and not (_starts_internal and _ends_internal) -%}
+                {%- set ns.user_indices = ns.user_indices + [loop.index0] -%}
+            {%- endif -%}
+        {%- endif -%}
+    {%- endif -%}
+{%- endfor -%}
+{%- if not preserve_thinking -%}
+    {%- if reasoning_window > 0 and (ns.user_indices | length) >= reasoning_window -%}
+        {%- set ns.cutoff = ns.user_indices[-reasoning_window] -%}
+    {%- elif (ns.user_indices | length) == 0 -%}
+        {%- set ns.cutoff = _last_idx if _last_idx > 50 else -1 -%}
+    {%- else -%}
+        {%- set ns.cutoff = -1 -%}
+    {%- endif -%}
+{%- endif -%}
+
+{%- if ns.user_indices | length > 0 -%}
+    {%- set _last_raw = render_content(messages[ns.user_indices[-1]].get('content')) -%}
+    {%- set _discard = parse_and_strip(_last_raw, true, false, false) -%}
+    {%- set _last_usr = _last_raw | lower -%}
+    {%- if ns_state.effort not in ('low', 'off') and 'your task is to create a detailed summary of the conversation so far' in _last_usr and 'primary request and intent' in _last_usr -%}
+        {%- set ns_state.effort = 'low' -%}
+        {%- set ns_state.overridden = true -%}
+    {%- endif -%}
+{%- endif -%}
+
+{%- set _final_sys = ['Reasoning effort is set to ' + ns_state.effort + '.'] + sys_ns.parts -%}
+{{- '<|im_start|>system\n' + (_final_sys | join('\n\n')) -}}
 {%- if tools -%}
     {{- '\n\n' -}}
     {{- render_tools(tools) -}}
 {%- endif -%}
 {{- '<|im_end|>\n' -}}
-{%- set messages = sys_ns.body_messages -%}
-{#- Configurable sliding window of real user turns whose reasoning is retained when preserve_thinking=false -#}
-{%- set reasoning_window = reasoning_window | default(1) | int -%}
-{%- set ns = namespace(user_indices=[], cutoff=-1) -%}
-{%- if not preserve_thinking -%}
-    {%- for message in messages -%}
-        {%- if message.get('role') == 'user' -%}
-            {%- set _rc = strip_anthropic(render_content(message.get('content'))) | trim -%}
-            {%- if _rc and not (_rc.startswith('<system-reminder>') and _rc.endswith('</system-reminder>')) -%}
-                {%- set ns.user_indices = ns.user_indices + [loop.index0] -%}
-            {%- endif -%}
-        {%- endif -%}
-    {%- endfor -%}
-    {%- if reasoning_window > 0 and (ns.user_indices | length) >= reasoning_window -%}
-        {%- set ns.cutoff = ns.user_indices[-reasoning_window] -%}
-    {%- endif -%}
-{%- endif -%}
+
 {%- for message in messages -%}
     {%- set role = 'system' if message.get('role') == 'developer' else message.get('role') -%}
     {%- if role == 'system' -%}
-        {%- set _sys_body = strip_anthropic(render_content(message.get('content'))) -%}
+        {%- set _sys_body = parse_and_strip(render_content(message.get('content')), false, true, true) -%}
         {%- if _sys_body -%}
             {{- '<|im_start|>system\n' + _sys_body + '<|im_end|>\n' -}}
         {%- endif -%}
     {%- elif role == 'user' -%}
-        {%- set _usr_body = render_content(message.get('content')) -%}
-        {%- if _usr_body -%}
-            {{- '<|im_start|>user\n' + _usr_body + '<|im_end|>\n' -}}
+        {%- set _ucontent = message.get('content') -%}
+        {%- set _tr_only = namespace(ok=false, items=[]) -%}
+        {%- if _ucontent is iterable and _ucontent is not string and _ucontent is not mapping and (_ucontent | length) > 0 -%}
+            {%- set _tr_only.ok = true -%}
+            {%- for part in _ucontent -%}
+                {%- if part is mapping and part.get('type') in ('tool_result', 'web_search_tool_result', 'code_execution_tool_result') -%}
+                    {%- set _tr_only.items = _tr_only.items + [part] -%}
+                {%- else -%}
+                    {%- set _tr_only.ok = false -%}
+                {%- endif -%}
+            {%- endfor -%}
+        {%- endif -%}
+        {%- if _tr_only.ok -%}
+            {%- for part in _tr_only.items -%}
+                {%- set _tr_body = render_content(part.get('content')) if part.get('content') is defined else (part.get('text') or '') -%}
+                {{- '<|im_start|>tool\n' + _tr_body + '\n<|im_end|>\n' -}}
+            {%- endfor -%}
+        {%- else -%}
+            {%- set _usr_body = parse_and_strip(render_content(_ucontent), false, false, false) -%}
+            {%- if _usr_body -%}
+                {{- '<|im_start|>user\n' + _usr_body + '<|im_end|>\n' -}}
+            {%- endif -%}
         {%- endif -%}
     {%- elif role == 'assistant' -%}
         {%- if not preserve_thinking and (reasoning_window <= 0 or loop.index0 < ns.cutoff) -%}
             {%- set reasoning = '' -%}
-        {%- elif 'reasoning_content' in message -%}
+        {%- elif 'reasoning_content' in message and message['reasoning_content'] is not none -%}
             {%- set reasoning = render_reasoning(message['reasoning_content']) | trim -%}
-        {%- elif 'reasoning' in message -%}
+        {%- elif 'reasoning' in message and message['reasoning'] is not none -%}
             {%- set reasoning = render_reasoning(message['reasoning']) | trim -%}
+        {%- elif message.get('content') is iterable and message.get('content') is not string and message.get('content') is not mapping -%}
+            {%- set _tb = namespace(parts=[]) -%}
+            {%- for part in message.get('content') -%}
+                {%- if part is mapping and part.get('type') == 'thinking' -%}
+                    {%- set _tb.parts = _tb.parts + [part.get('thinking') or part.get('text') or ''] -%}
+                {%- endif -%}
+            {%- endfor -%}
+            {%- set reasoning = (_tb.parts | join('\n')) | trim -%}
         {%- else -%}
             {%- set reasoning = '' -%}
         {%- endif -%}
         {%- set content = render_content(message.get('content')) | trim -%}
         {{- '<|im_start|>assistant\n' -}}
         {%- generation -%}
-        {{- '<think>' + reasoning + '</think>' + content -}}
+        {%- if reasoning -%}
+            {{- '<think>' + reasoning + '</think>' -}}
+        {%- endif -%}
+        {{- content -}}
         {%- if message.get('tool_calls') -%}
             {{- render_tool_calls(message['tool_calls']) -}}
         {%- endif -%}
         {{- '<|im_end|>' -}}
+        {%- endgeneration -%}
         {{- '\n' -}}
     {%- elif role == 'tool' -%}
         {{- '<|im_start|>tool\n' + render_content(message.get('content')) + '\n<|im_end|>\n' -}}
@@ -263,7 +357,7 @@
 {%- if add_generation_prompt -%}
     {{- '<|im_start|>assistant\n' -}}
     {{- '<think>' -}}
-    {%- if effort == 'off' -%}
+    {%- if ns_state.effort == 'off' -%}
         {{- '</think>' -}}
     {%- endif -%}
 {%- endif -%}
