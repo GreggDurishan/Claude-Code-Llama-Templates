@@ -35,6 +35,6 @@ llama-server ^
   --spec-ngram-mod-n-match 16 --spec-ngram-mod-n-min 24 ^
   --cache-ram 4096 --timeout 900 --jinja --chat-template-file ...\Muse-Glimmer-1.5-Claude.jinja ^
   --no-reasoning-preserve --backend-sampling ^
-  --mmproj ...\mmproj-Muse-Glimmer-1.5-30B-INT4.gguf --no-mmproj-offload --image-max-tokens 2048 --image-min-tokens 1024 ^
+  --mmproj ...\mmproj-Muse-Glimmer-1.5-30B-INT4.gguf --no-mmproj-offload --image-max-tokens 1024 --image-min-tokens 512 ^
   --metrics --slot-save-path "...\Claude Checkpoints" 
 ```
