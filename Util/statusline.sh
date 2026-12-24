@@ -2,14 +2,20 @@
 input=$(cat)
 
 # Extract values
-# Extract values
-live_model=$(curl -s --max-time 0.2 http://localhost:9931/v1/models | jq -r '.data[0].id // empty' 2>/dev/null)
+base_url="${ANTHROPIC_BASE_URL:-http://localhost:9931}"
+live_model=$(curl -s --max-time 0.2 "$base_url/v1/models" | jq -r '.data[0].id // empty' 2>/dev/null)
 model_id="${live_model:-$(echo "$input" | jq -r '.model.id // ""')}"
 model_display_name="${live_model:-$(echo "$input" | jq -r '.model.display_name // ""')}"
-used_tokens=$(echo "$input" | jq -r '.context_window.total_input_tokens // 0')
-# Effective window: prefer the model's autoCompactWindow from settings.json (the
-# limit actually in use) over the harness-reported raw model window size.
-ctx_limit=$(jq -r --arg m "$model_id" '.modelSettings[$m].autoCompactWindow // empty' "$USERPROFILE/.claude/settings.json" 2>/dev/null)
+used_tokens=$(echo "$input" | jq -r '
+  (.context_window.current_usage // null) as $u |
+  if $u != null then
+    (($u.input_tokens // 0) + ($u.cache_creation_input_tokens // 0) + ($u.cache_read_input_tokens // 0))
+  else
+    (.context_window.total_input_tokens // 0)
+  end')
+
+# Effective window: prefer the model's autoCompactWindow from settings.json
+ctx_limit=$(jq -r --arg m "$model_id" '.modelSettings[$m].autoCompactWindow // empty' "${USERPROFILE:-$HOME}/.claude/settings.json" 2>/dev/null)
 if [ -n "$ctx_limit" ]; then
   context_size="$ctx_limit"
   context_pct=$(( used_tokens * 100 / context_size ))
@@ -22,7 +28,6 @@ tokens_out=$(echo "$input" | jq -r '.context_window.total_output_tokens // 0')
 duration_ms=$(echo "$input" | jq -r '.cost.total_duration_ms // 0')
 lines_added=$(echo "$input" | jq -r '.cost.total_lines_added // 0')
 lines_removed=$(echo "$input" | jq -r '.cost.total_lines_removed // 0')
-cache_pct=$(echo "$input" | jq -r '.context_window.current_usage | (.cache_read_input_tokens // 0) as $r | ((.cache_read_input_tokens // 0) + (.cache_creation_input_tokens // 0) + (.input_tokens // 0)) as $t | if $t > 0 then ($r * 100 / $t | floor) else 0 end')
 git_branch=$(git branch --show-current 2>/dev/null)
 
 number() {
@@ -38,8 +43,6 @@ number() {
 
 # CWD
 cwd_display=$(echo "$input" | jq -r '.cwd // ""' | tr '\\' '/')
-# Normalize both HOME and cwd to a common comparable form.
-# Windows-style (C:/Users/... or C:\Users\...) -> /c/Users/... (MSYS)
 normalize() {
   local p="$1"
   p=$(printf '%s' "$p" | tr '\\' '/')
@@ -67,10 +70,7 @@ C9='\033[38;2;123;146;70m'
 C10='\033[38;2;211;160;77m'
 C11='\033[38;2;165;60;35m'
 C12='\033[38;2;220;60;60m'
-C13='\033[38;2;220;200;60m'
-C14='\033[38;2;55;55;55m'
 C15='\033[38;2;146;152;226m'
-C16='\033[38;2;136;136;180m'
 
 ctx_label="$(( context_size / 1024 ))k"
 
@@ -97,25 +97,8 @@ bar_ctx() {
   printf "%s${R}" "$s"
 }
 
-bar_cache() {
-  local pct=${1:-0}
-  local w=10
-  local f=$(( (pct * w + 50) / 100 ))
-  [ $f -gt $w ] && f=$w; [ $f -lt 0 ] && f=0
-  local e=$(( w - f ))
-  local c="${C12}"
-  [ "$pct" -ge 50 ] && c="${C13}"
-  [ "$pct" -ge 80 ] && c="${C5}"
-  local s=""
-  for ((i=0; i<f; i++)); do s+="⣿"; done
-  printf "${c}%s${C14}" "$s"
-  s=""
-  for ((i=0; i<e; i++)); do s+="⣀"; done
-  printf "%s${R}" "$s"
-}
-
 llama_speed() {
-  local raw=$(curl -s --max-time 0.2 "${ANTHROPIC_BASE_URL:-http://localhost:9931}/metrics" 2>/dev/null)
+  local raw=$(curl -s --max-time 0.2 "$base_url/metrics" 2>/dev/null)
   [ -z "$raw" ] && printf "${C2}pp — tg —${R}" && return
   read -r pt ps gt gs < <(printf '%s\n' "$raw" | awk '
     /^llamacpp:prompt_tokens_total / {pt=$2}
@@ -124,24 +107,26 @@ llama_speed() {
     /^llamacpp:tokens_predicted_seconds_total / {gs=$2}
     END {printf "%.0f %.6f %.0f %.6f", pt, ps, gt, gs}')
   local state="/tmp/llama_statusline_metrics"
-  local ppt=0 pps=0 pgt=0 pgs=0
-  [ -f "$state" ] && read -r ppt pps pgt pgs < "$state"
-  printf "%s %s %s %s\n" "$pt" "$ps" "$gt" "$gs" > "$state"
-  if [ "$pt" -lt "$ppt" ] || [ "$gt" -lt "$pgt" ]; then ppt=0; pps=0; pgt=0; pgs=0; fi
-  awk -v pt="$pt" -v ps="$ps" -v gt="$gt" -v gs="$gs" \
+  local ppt=0 pps=0 pgt=0 pgs=0 lpp=0 ltg=0
+  [ -f "$state" ] && read -r ppt pps pgt pgs lpp ltg < "$state"
+  if [ "$pt" -lt "$ppt" ] || [ "$gt" -lt "$pgt" ]; then ppt=0; pps=0; pgt=0; pgs=0; lpp=0; ltg=0; fi
+  read -r new_lpp new_ltg formatted < <(awk -v pt="$pt" -v ps="$ps" -v gt="$gt" -v gs="$gs" \
       -v ppt="$ppt" -v pps="$pps" -v pgt="$pgt" -v pgs="$pgs" \
+      -v lpp="$lpp" -v ltg="$ltg" \
       -v c1="$C1" -v c2="$C2" -v c5="$C5" -v c6="$C6" -v c7="$C7" -v c8="$C8" -v c10="$C10" -v c12="$C12" -v r="$R" '
     BEGIN {
       avg_pp = (ps > 0.0001) ? pt / ps : 0;
       avg_tg = (gs > 0.0001) ? gt / gs : 0;
       dpt = pt - ppt; dps = ps - pps;
       dgt = gt - pgt; dgs = gs - pgs;
-      cur_pp = (dps > 0.0001) ? dpt / dps : avg_pp;
-      cur_tg = (dgs > 0.0001) ? dgt / dgs : avg_tg;
+      cur_pp = (dps > 0.0001) ? dpt / dps : ((lpp > 0) ? lpp : avg_pp);
+      cur_tg = (dgs > 0.0001) ? dgt / dgs : ((ltg > 0) ? ltg : avg_tg);
       tgc = (cur_tg >= 45) ? c5 : ((cur_tg >= 20) ? c10 : c12);
-      printf "%spp %s%.0f%s-%s%.0f%savg%s ● %stg %s%.1f%s-%s%.1f%savg%s",
-        c2, c6, cur_pp, c2, c7, avg_pp, c2, c1, r c2, tgc, cur_tg, c2, c8, avg_tg, c2, r;
-    }'
+      printf "%.2f %.2f %spp %s%.0f%s-%s%.0f%savg%s ● %stg %s%.1f%s-%s%.1f%savg%s",
+        cur_pp, cur_tg, c2, c6, cur_pp, c2, c7, avg_pp, c2, c1, r c2, tgc, cur_tg, c2, c8, avg_tg, c2, r;
+    }')
+  printf "%s %s %s %s %s %s\n" "$pt" "$ps" "$gt" "$gs" "$new_lpp" "$new_ltg" > "$state"
+  printf "%b" "$formatted"
 }
 
 # Build output
