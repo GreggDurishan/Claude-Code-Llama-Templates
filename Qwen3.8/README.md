@@ -24,6 +24,11 @@ A streamlined Jinja chat template ([`Qwen3.8-Claude-NoVision.jinja`](Qwen3.8-Cla
 **llm-bench.io:** [Results](https://llm-bench.io/benchmarks/cmxzxgux700kl01nxtyh0mll1) PP 475.3 · T/S 31.7 · TTFT 1.308s
 
 ```bat
+setx ANTHROPIC_MODEL "Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp" >nul
+setx ANTHROPIC_DEFAULT_HAIKU_MODEL "Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp" >nul
+setx ANTHROPIC_DEFAULT_SONNET_MODEL "Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp" >nul
+setx ANTHROPIC_DEFAULT_OPUS_MODEL "Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp" >nul
+setx CLAUDE_CODE_SUBAGENT_MODEL "Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp" >nul
 set GGML_VK_ENABLE_MEMORY_PRIORITY=1
 llama-server ^
   -m ...\Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp.gguf -ngl 99 -c 131072 ^
