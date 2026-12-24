@@ -37,5 +37,5 @@ Consider configuring these keys in `~/.claude/settings.json`, `CLAUDE.md`, and o
 * Disable graphics/hardware acceleration in open browsers (e.g., Firefox, Chrome, Edge) to save VRAM 
 * **Windows Terminal Software Rendering:** Add `"softwareRendering": true` to the root object of Windows Terminal's `settings.json` to save VRAM 
 * Set `HKCU\SOFTWARE\Microsoft\Avalon.Graphics\DisableHWAcceleration` (`REG_DWORD = 1`) to force minimized WPF system-tray utilities (such as [FanControl](https://getfancontrol.com) or VPN clients) to help prevent DWM.exe retaining orphaned DirectComposition surfaces in dedicated VRAM and bloating
-* **Build a custom status line:** Use [statusline.cc](https://www.statusline.cc/) to visually configure a lightweight Bash `~/.claude/statusline.sh` script to your liking, and then have Claude amend it until it works. See [mine](Util/statusline.sh)) for example (Powershell-only, not ideal in cmd). 
+* **Build a custom status line:** Use [statusline.cc](https://www.statusline.cc/) to visually configure a lightweight Bash `~/.claude/statusline.sh` script to your liking, and then have Claude amend it until it works. See [mine](Util/statusline.sh) for example (Powershell-only, not ideal in cmd). 
 ![Custom Claude Code Status Line](Util/statusline.jpg)
