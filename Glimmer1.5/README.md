@@ -24,6 +24,11 @@ A custom Jinja chat template ([`Muse-Glimmer-1.5-Claude.jinja`](Muse-Glimmer-1.5
 **llm-bench.io:** [Results](https://llm-bench.io/benchmarks/cmxzz8f6w000l01mm95nc0i8s) PP 554.2 · T/S 29.7 · TTFT 1.287s
 
 ```bat
+setx ANTHROPIC_MODEL "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS" >nul
+setx ANTHROPIC_DEFAULT_HAIKU_MODEL "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS" >nul
+setx ANTHROPIC_DEFAULT_SONNET_MODEL "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS" >nul
+setx ANTHROPIC_DEFAULT_OPUS_MODEL "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS" >nul
+setx CLAUDE_CODE_SUBAGENT_MODEL "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS" >nul
 set GGML_VK_ENABLE_MEMORY_PRIORITY=1
 llama-server ^
   -m ...\Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf -c 262144 ^
