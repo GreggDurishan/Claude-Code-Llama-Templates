@@ -26,7 +26,7 @@ Custom Jinja chat templates for running **Claude Code** against local LLMs via `
 ## Settings to Consider When Running Claude Locally
 
 Consider configuring these keys in `~/.claude/settings.json`, `CLAUDE.md`, and other configs:
-
+* **Configure effort level in Claude Code, not `llama-server`:** E.g., set `"effortLevel": "xhigh"` in `settings.json` instead of passing `--reasoning-effort xhigh` in your launch script so lightweight helper calls can run at lower effort, you can change effort on the fly with `/effort`, or you can tailor effort per custom agent.
 * **Endpoint & Model Routing (`env`):** `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL`
 * **Context & Output Sizing (`env` / `modelSettings`):** `CLAUDE_CODE_DISABLE_1M_CONTEXT`, `autoCompactWindow` (or `CLAUDE_CODE_AUTO_COMPACT_WINDOW`), `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, `CLAUDE_CODE_MAX_OUTPUT_TOKENS`
 * **KV-Cache & Traffic Hygiene (`env`):** `CLAUDE_CODE_ATTRIBUTION_HEADER`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`, `DISABLE_NON_ESSENTIAL_MODEL_CALLS`
@@ -37,3 +37,4 @@ Consider configuring these keys in `~/.claude/settings.json`, `CLAUDE.md`, and o
 * Disable graphics/hardware acceleration in open browsers (e.g., Firefox, Chrome, Edge) to save VRAM 
 * **Windows Terminal Software Rendering:** Add `"softwareRendering": true` to the root object of Windows Terminal's `settings.json` to save VRAM 
 * Set `HKCU\SOFTWARE\Microsoft\Avalon.Graphics\DisableHWAcceleration` (`REG_DWORD = 1`) to force minimized WPF system-tray utilities (such as [FanControl](https://getfancontrol.com) or VPN clients) to help prevent DWM.exe retaining orphaned DirectComposition surfaces in dedicated VRAM and bloating
+* 
