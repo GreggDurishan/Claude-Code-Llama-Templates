@@ -114,6 +114,36 @@ bar_cache() {
   printf "%s${R}" "$s"
 }
 
+llama_speed() {
+  local raw=$(curl -s --max-time 0.2 "${ANTHROPIC_BASE_URL:-http://localhost:9931}/metrics" 2>/dev/null)
+  [ -z "$raw" ] && printf "${C2}pp — tg —${R}" && return
+  read -r pt ps gt gs < <(printf '%s\n' "$raw" | awk '
+    /^llamacpp:prompt_tokens_total / {pt=$2}
+    /^llamacpp:prompt_seconds_total / {ps=$2}
+    /^llamacpp:tokens_predicted_total / {gt=$2}
+    /^llamacpp:tokens_predicted_seconds_total / {gs=$2}
+    END {printf "%.0f %.6f %.0f %.6f", pt, ps, gt, gs}')
+  local state="/tmp/llama_statusline_metrics"
+  local ppt=0 pps=0 pgt=0 pgs=0
+  [ -f "$state" ] && read -r ppt pps pgt pgs < "$state"
+  printf "%s %s %s %s\n" "$pt" "$ps" "$gt" "$gs" > "$state"
+  if [ "$pt" -lt "$ppt" ] || [ "$gt" -lt "$pgt" ]; then ppt=0; pps=0; pgt=0; pgs=0; fi
+  awk -v pt="$pt" -v ps="$ps" -v gt="$gt" -v gs="$gs" \
+      -v ppt="$ppt" -v pps="$pps" -v pgt="$pgt" -v pgs="$pgs" \
+      -v c1="$C1" -v c2="$C2" -v c5="$C5" -v c6="$C6" -v c7="$C7" -v c8="$C8" -v c10="$C10" -v c12="$C12" -v r="$R" '
+    BEGIN {
+      avg_pp = (ps > 0.0001) ? pt / ps : 0;
+      avg_tg = (gs > 0.0001) ? gt / gs : 0;
+      dpt = pt - ppt; dps = ps - pps;
+      dgt = gt - pgt; dgs = gs - pgs;
+      cur_pp = (dps > 0.0001) ? dpt / dps : avg_pp;
+      cur_tg = (dgs > 0.0001) ? dgt / dgs : avg_tg;
+      tgc = (cur_tg >= 45) ? c5 : ((cur_tg >= 20) ? c10 : c12);
+      printf "%spp %s%.0f%s-%s%.0f%savg%s ● %stg %s%.1f%s-%s%.1f%savg%s",
+        c2, c6, cur_pp, c2, c7, avg_pp, c2, c1, r c2, tgc, cur_tg, c2, c8, avg_tg, c2, r;
+    }'
+}
+
 # Build output
 out=""
 out+="${C2}★ ${R}${C4}${model_display_name}${R}${C2} ★${R}"
@@ -122,7 +152,7 @@ out+="${C8}↑$(number "${tokens_out}")${R}${C6} ↓$(number "${tokens_in}")${R}
 out+="${C1} ● ${R}"
 out+="${C3}${R}$(bar_ctx "${context_pct}")${C2} ${ctx_label} ${R}"
 out+="${C1} ● ${R}"
-out+="${C3}⚡ ${R}$(bar_cache "${cache_pct}")"
+out+="$(llama_speed)"
 out+="${C1} ● ${R}"
 out+="${C15}$(fmt_dur "${duration_ms}")${R}"
 out+="${C1} ● ${R}"
