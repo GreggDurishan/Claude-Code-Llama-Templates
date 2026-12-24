@@ -24,6 +24,11 @@ A custom Jinja chat template ([`Qwen4-Claude.jinja`](Qwen4-Claude.jinja)) for ru
 **llm-bench.io:** [Results](https://llm-bench.io/benchmarks/cmxzyaav600lr01nx50l575fs) PP 874.3 · T/S 68.5 · TTFT 0.670s
 
 ```bat
+setx ANTHROPIC_MODEL "Qwen4-35B-A3B-GSQ-RCO-IQ3_S" >nul
+setx ANTHROPIC_DEFAULT_HAIKU_MODEL "Qwen4-35B-A3B-GSQ-RCO-IQ3_S" >nul
+setx ANTHROPIC_DEFAULT_SONNET_MODEL "Qwen4-35B-A3B-GSQ-RCO-IQ3_S" >nul
+setx ANTHROPIC_DEFAULT_OPUS_MODEL "Qwen4-35B-A3B-GSQ-RCO-IQ3_S" >nul
+setx CLAUDE_CODE_SUBAGENT_MODEL "Qwen4-35B-A3B-GSQ-RCO-IQ3_S" >nul
 set GGML_VK_ASYNC_USE_TRANSFER_QUEUE=1
 set GGML_VK_ENABLE_MEMORY_PRIORITY=1
 llama-server ^
